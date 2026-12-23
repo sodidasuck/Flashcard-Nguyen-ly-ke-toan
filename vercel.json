@@ -1,9 +1,10 @@
 {
   "name": "flashcards-ketoan",
-  "framework": "none",
+  "framework": "vite",
   "buildCommand": "",
   "devCommand": "",
   "installCommand": "",
+  "outputDirectory": ".",
   "regions": ["sin1"],
   "headers": [
     {
