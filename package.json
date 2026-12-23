@@ -1,0 +1,28 @@
+{
+  "name": "flashcards-ketoan",
+  "version": "1.0.0",
+  "description": "Flashcard app for Nguyên lý Kế toán (FIA 1321) - 360 questions with Firebase sync",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve .",
+    "build": "echo 'Static site - no build needed'",
+    "deploy:vercel": "vercel --prod",
+    "deploy:firebase": "firebase deploy",
+    "test": "echo 'Open index.html in browser to test'"
+  },
+  "keywords": [
+    "flashcard",
+    "kế toán",
+    "fia1321",
+    "học tập",
+    "firebase"
+  ],
+  "author": "Học viên Học viện Công nghệ Bưu chính Viễn thông",
+  "license": "MIT",
+  "dependencies": {
+    "firebase": "^10.12.0"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}
