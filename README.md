@@ -46,32 +46,6 @@
 | `S` | Xáo trộn ngẫu nhiên |
 | `R` | Reset tiến độ chương hiện tại |
 
-## 🚀 Chạy local
-
-```bash
-# Cách 1: Mở trực tiếp
-open index.html          # macOS
-start index.html         # Windows
-xdg-open index.html      # Linux
-
-# Cách 2: Local server (khuyên dùng)
-npx serve .
-# hoặc
-python3 -m http.server 8000
-# Mở http://localhost:8000
-```
-
-## 🌐 Deploy
-
-### GitHub Pages (Miễn phí)
-1. Push repo này lên GitHub
-2. Settings → Pages → Source: `main` branch
-3. Truy cập: `https://<username>.github.io/<repo-name>/`
-
-### Vercel / Netlify
-- Kéo thả folder vào [vercel.com](https://vercel.com) hoặc [netlify.com](https://netlify.com)
-- Hoặc: `npx vercel` / `netlify deploy`
-
 ## 📁 Cấu trúc project
 
 ```
@@ -90,15 +64,6 @@ Nguồn: **Phiếu biên soạn câu hỏi thi trắc nghiệm - 30/09/2023**
 - Giảng viên biên soạn: Nguyễn Văn Hậu, Nguyễn Thị Chinh Lam
 - 360 câu từ câu 01 đến 360, 6 mức độ tư duy (Mức 1-3)
 
-## 📤 Export dữ liệu (có sẵn trong `/outputs`)
-
-| File | Mô tả |
-|------|-------|
-| `flashcards_anki.csv` | Import vào Anki (File → Import) |
-| `flashcards_quizlet.csv` | Import vào Quizlet (Create → Import) |
-| `flashcards_data.json` | Dữ liệu gốc đầy đủ |
-| `ke_hoach_on_tap.md` | Kế hoạch ôn tập 14 ngày |
-
 ## 🤝 Contributing
 
 1. Fork repo
@@ -113,6 +78,7 @@ MIT License - Tự do sử dụng cho mục đích học tập/giảng dạy.
 
 ## 👨‍🎓 Tác giả
 
+hoagtraan
 Học viên Học viện Công nghệ Bưu chính Viễn thông  
 Môn: Nguyên lý Kế toán (FIA 1321)
 
