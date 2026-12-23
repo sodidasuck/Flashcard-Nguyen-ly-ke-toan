@@ -6,6 +6,31 @@
     <title>Flashcard Nguyên lý Kế toán - FIA 1321</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script type="module">
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+      import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, updateProfile, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+      import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+      // Firebase config - replace with your own Firebase project config
+      const firebaseConfig = {
+        apiKey: "AIzaSyDLdgztE_Ph9iJZg47sp8CJgkIMNsschwI",
+        authDomain: "nlkt-cff2e.firebaseapp.com",
+        projectId: "nlkt-cff2e",
+        storageBucket: "nlkt-cff2e.firebasestorage.app",
+        messagingSenderId: "570584206369",
+        appId: "1:570584206369:web:bc8f5eca5c678fbe122760"
+      };
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const googleProvider = new GoogleAuthProvider();
+
+      // Export for use in main script
+      window.firebase = { auth, db, googleProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, signInWithPopup, updateProfile, sendPasswordResetEmail, doc, getDoc, setDoc, updateDoc, onSnapshot };
+    </script>
     <style>
         /* ===== CSS Variables - Light Theme (Default) ===== */
         :root {
@@ -393,6 +418,15 @@
                     </button>
                     <button class="icon-btn" id="shuffleBtn" aria-label="Xáo trộn thẻ" title="Xáo trộn (S)"><i class="fas fa-shuffle"></i></button>
                     <button class="icon-btn" id="resetBtn" aria-label="Reset tiến độ" title="Reset tiến độ (R)"><i class="fas fa-rotate-left"></i></button>
+                    <div id="userMenuContainer" style="position: relative;">
+                        <button class="icon-btn" id="userMenuBtn" aria-label="Menu người dùng" title="Tài khoản" style="display: none;">
+                            <div id="userAvatar" style="width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; overflow: hidden;">
+                                <i class="fas fa-user" id="userAvatarIcon"></i>
+                                <img id="userAvatarImg" src="" alt="" style="display: none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                            </div>
+                        </button>
+                        <button class="icon-btn" id="loginBtn" aria-label="Đăng nhập" title="Đăng nhập (L)" style="display: flex;"><i class="fas fa-sign-in-alt"></i></button>
+                    </div>
                 </div>
             </div>
         </header>
@@ -443,6 +477,84 @@
         <div class="modal-overlay" id="completeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-icon"><i class="fas fa-trophy"></i></div><h2 class="modal-title" id="modalTitle">Hoàn thành chương!</h2><p class="modal-desc">Bạn đã ôn xong tất cả thẻ trong chương này</p><div class="modal-stats"><div class="modal-stat correct"><div class="modal-stat-value" id="finalCorrect">0</div><div class="modal-stat-label">Đúng</div></div><div class="modal-stat wrong"><div class="modal-stat-value" id="finalWrong">0</div><div class="modal-stat-label">Sai</div></div><div class="modal-stat accuracy"><div class="modal-stat-value" id="finalAccuracy">0%</div><div class="modal-stat-label">Độ chính xác</div></div></div><div class="modal-actions"><button class="modal-btn secondary" id="changeChapterBtn">Chương khác</button><button class="modal-btn primary" id="restartBtn">Ôn lại</button></div></div></div>
 
         <footer class="keyboard-hint" aria-hidden="true"><div class="keyboard-hint-item"><kbd>←</kbd> <kbd>→</kbd> Chuyển câu</div><div class="keyboard-hint-item"><kbd>Space</kbd> Lật thẻ (Flashcard)</div><div class="keyboard-hint-item"><kbd>1-4</kbd> Chọn A-D (Quiz)</div><div class="keyboard-hint-item"><kbd>S</kbd> Xáo trộn</div><div class="keyboard-hint-item"><kbd>T</kbd> Đổi giao diện</div></footer>
+
+        <!-- Auth Modal -->
+        <div class="modal-overlay" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+            <div class="modal" style="max-width: 420px;">
+                <button class="icon-btn" id="authCloseBtn" aria-label="Đóng" style="position: absolute; top: 12px; right: 12px; z-index: 10;"><i class="fas fa-times"></i></button>
+                <div id="authFormLogin">
+                    <div class="modal-icon" style="background: var(--primary-light); color: var(--primary);"><i class="fas fa-user-circle"></i></div>
+                    <h2 class="modal-title" id="authModalTitle">Đăng nhập</h2>
+                    <p class="modal-desc">Đăng nhập để đồng bộ tiến độ ôn tập lên đám mây</p>
+                    <form id="loginForm" style="display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 8px;">
+                        <div>
+                            <label for="loginEmail" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Email</label>
+                            <input type="email" id="loginEmail" class="auth-input" placeholder="email@example.com" required autocomplete="email" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <div>
+                            <label for="loginPassword" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Mật khẩu</label>
+                            <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" required autocomplete="current-password" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+                            <button type="button" id="forgotPasswordBtn" style="background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 500; cursor: pointer;">Quên mật khẩu?</button>
+                        </div>
+                        <button type="submit" class="modal-btn primary" style="margin-top: 8px;"><i class="fas fa-sign-in-alt mr-1"></i> Đăng nhập</button>
+                    </form>
+                    <p class="modal-desc" style="margin-top: 16px;">Chưa có tài khoản? <button type="button" id="switchToRegister" style="background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer;">Đăng ký ngay</button></p>
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+                        <button type="button" id="googleLoginBtn" class="modal-btn secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                            <span>Tiếp tục với Google</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="authFormRegister" style="display: none;">
+                    <div class="modal-icon" style="background: var(--success-light); color: var(--success);"><i class="fas fa-user-plus"></i></div>
+                    <h2 class="modal-title">Tạo tài khoản</h2>
+                    <p class="modal-desc">Đăng ký để lưu tiến độ ôn tập vĩnh viễn</p>
+                    <form id="registerForm" style="display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 8px;">
+                        <div>
+                            <label for="registerName" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Tên hiển thị</label>
+                            <input type="text" id="registerName" class="auth-input" placeholder="Nguyễn Văn A" required autocomplete="name" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <div>
+                            <label for="registerEmail" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Email</label>
+                            <input type="email" id="registerEmail" class="auth-input" placeholder="email@example.com" required autocomplete="email" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <div>
+                            <label for="registerPassword" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Mật khẩu (tối thiểu 6 ký tự)</label>
+                            <input type="password" id="registerPassword" class="auth-input" placeholder="••••••••" required minlength="6" autocomplete="new-password" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <div>
+                            <label for="registerConfirmPassword" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Xác nhận mật khẩu</label>
+                            <input type="password" id="registerConfirmPassword" class="auth-input" placeholder="••••••••" required autocomplete="new-password" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <button type="submit" class="modal-btn primary" style="margin-top: 8px;"><i class="fas fa-user-plus mr-1"></i> Tạo tài khoản</button>
+                    </form>
+                    <p class="modal-desc" style="margin-top: 16px;">Đã có tài khoản? <button type="button" id="switchToLogin" style="background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer;">Đăng nhập</button></p>
+                </div>
+                <div id="authFormForgot" style="display: none;">
+                    <div class="modal-icon" style="background: var(--warning-light); color: var(--warning);"><i class="fas fa-key"></i></div>
+                    <h2 class="modal-title">Quên mật khẩu</h2>
+                    <p class="modal-desc">Nhập email để nhận link đặt lại mật khẩu</p>
+                    <form id="forgotForm" style="display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 8px;">
+                        <div>
+                            <label for="forgotEmail" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">Email</label>
+                            <input type="email" id="forgotEmail" class="auth-input" placeholder="email@example.com" required autocomplete="email" style="width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); font-size: 14px; outline: none;">
+                        </div>
+                        <button type="submit" class="modal-btn primary" style="margin-top: 8px;"><i class="fas fa-paper-plane mr-1"></i> Gửi link reset</button>
+                    </form>
+                    <p class="modal-desc" style="margin-top: 16px;">Nhớ mật khẩu? <button type="button" id="backToLoginFromForgot" style="background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer;">Quay lại đăng nhập</button></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div class="modal-overlay" id="userDropdownOverlay" style="display: none; justify-content: flex-end; align-items: flex-start; padding: 80px 16px 16px; z-index: 1001;">
+            <div class="modal" style="max-width: 280px; width: 100%; margin-left: auto; transform: none; box-shadow: var(--shadow-xl); border-radius: 12px; padding: 8px;">
+                <div id="userDropdownContent"></div>
+            </div>
+        </div>
     </div>
 
     <script src="flashcard_data.js"></script>
@@ -457,8 +569,234 @@
         const $ = (sel, ctx = document) => ctx.querySelector(sel);
         const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
+        // Auth state
+        let currentUser = null;
+        let userProgressUnsubscribe = null;
+
         function loadStats() { try { const s = localStorage.getItem(STORAGE_KEY); if (s) Object.assign(stats, JSON.parse(s)); } catch {} }
         function saveStats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); }
+
+        // --- Auth & Firestore Sync ---
+        function getUserProgressRef() {
+            if (!currentUser) return null;
+            return window.firebase.doc(window.firebase.db, 'users', currentUser.uid, 'progress', currentChapter);
+        }
+
+        async function loadUserProgress() {
+            if (!currentUser) {
+                loadStats();
+                updateStatsUI();
+                return;
+            }
+            try {
+                const ref = getUserProgressRef();
+                const snap = await window.firebase.getDoc(ref);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    stats.studied = data.studied || 0;
+                    stats.correct = data.correct || 0;
+                    stats.wrong = data.wrong || 0;
+                } else {
+                    stats.studied = stats.correct = stats.wrong = 0;
+                }
+            } catch (e) {
+                console.error('Load progress error:', e);
+                loadStats();
+            }
+            updateStatsUI();
+        }
+
+        async function saveUserProgress() {
+            if (!currentUser) {
+                saveStats();
+                return;
+            }
+            try {
+                const ref = getUserProgressRef();
+                await window.firebase.setDoc(ref, {
+                    studied: stats.studied,
+                    correct: stats.correct,
+                    wrong: stats.wrong,
+                    updatedAt: new Date().toISOString(),
+                    chapter: currentChapter
+                }, { merge: true });
+            } catch (e) {
+                console.error('Save progress error:', e);
+                saveStats();
+            }
+        }
+
+        function setupUserProgressListener() {
+            if (userProgressUnsubscribe) userProgressUnsubscribe();
+            if (!currentUser) return;
+            const ref = getUserProgressRef();
+            userProgressUnsubscribe = window.firebase.onSnapshot(ref, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    stats.studied = data.studied || 0;
+                    stats.correct = data.correct || 0;
+                    stats.wrong = data.wrong || 0;
+                    updateStatsUI();
+                }
+            }, (err) => console.error('Progress listener error:', err));
+        }
+
+        function updateAuthUI(user) {
+            currentUser = user;
+            const loginBtn = $('#loginBtn');
+            const userMenuBtn = $('#userMenuBtn');
+            const userAvatar = $('#userAvatar');
+            const userAvatarIcon = $('#userAvatarIcon');
+            const userAvatarImg = $('#userAvatarImg');
+
+            if (user) {
+                loginBtn.style.display = 'none';
+                userMenuBtn.style.display = 'flex';
+                const name = user.displayName || user.email?.split('@')[0] || 'User';
+                const initial = name.trim()[0]?.toUpperCase() || 'U';
+                if (user.photoURL) {
+                    userAvatarIcon.style.display = 'none';
+                    userAvatarImg.src = user.photoURL;
+                    userAvatarImg.style.display = 'block';
+                } else {
+                    userAvatarIcon.style.display = 'flex';
+                    userAvatarIcon.textContent = initial;
+                    userAvatarImg.style.display = 'none';
+                }
+                setupUserProgressListener();
+                loadUserProgress();
+            } else {
+                loginBtn.style.display = 'flex';
+                userMenuBtn.style.display = 'none';
+                if (userProgressUnsubscribe) userProgressUnsubscribe();
+                loadStats();
+            }
+            updateStatsUI();
+        }
+
+        function showAuthModal(form = 'login') {
+            $('#authModal').classList.add('show');
+            $('#authFormLogin').style.display = form === 'login' ? 'block' : 'none';
+            $('#authFormRegister').style.display = form === 'register' ? 'block' : 'none';
+            $('#authFormForgot').style.display = form === 'forgot' ? 'block' : 'none';
+            // Focus first input
+            setTimeout(() => {
+                const input = $('#authModal .auth-input');
+                if (input) input.focus();
+            }, 100);
+        }
+
+        function hideAuthModal() {
+            $('#authModal').classList.remove('show');
+            $('#loginForm').reset();
+            $('#registerForm').reset();
+            $('#forgotForm').reset();
+        }
+
+        function showUserDropdown() {
+            const overlay = $('#userDropdownOverlay');
+            const content = $('#userDropdownContent');
+            if (!currentUser) return;
+
+            const name = currentUser.displayName || currentUser.email?.split('@')[0] || 'Người dùng';
+            const email = currentUser.email || '';
+            const isGoogle = currentUser.providerData?.some(p => p.providerId === 'google.com');
+
+            content.innerHTML = `
+                <div style="padding: 12px; border-bottom: 1px solid var(--border-light);">
+                    <div style="font-weight: 600; color: var(--text-primary); font-size: 14px;">${name}</div>
+                    <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 2px;">${email}</div>
+                    ${isGoogle ? '<span style="display: inline-block; margin-top: 6px; padding: 2px 8px; background: var(--primary-light); color: var(--primary); border-radius: 999px; font-size: 10px; font-weight: 600;"><i class="fab fa-google mr-1"></i>Google</span>' : ''}
+                </div>
+                <button id="dropdownProfileBtn" class="modal-btn secondary" style="width: 100%; justify-content: flex-start; padding: 12px 14px; font-size: 13px; border-radius: 8px; margin-top: 4px;"><i class="fas fa-user-circle mr-2"></i>Hồ sơ</button>
+                <button id="dropdownLogoutBtn" class="modal-btn secondary" style="width: 100%; justify-content: flex-start; padding: 12px 14px; font-size: 13px; border-radius: 8px; margin-top: 4px; color: var(--danger);"><i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất</button>
+            `;
+            overlay.style.display = 'flex';
+            $('#dropdownLogoutBtn').addEventListener('click', handleLogout);
+            $('#dropdownProfileBtn').addEventListener('click', () => { hideUserDropdown(); alert('Tính năng hồ sơ đang phát triển'); });
+        }
+
+        function hideUserDropdown() {
+            $('#userDropdownOverlay').style.display = 'none';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = $('#loginEmail').value.trim();
+            const password = $('#loginPassword').value;
+            try {
+                await window.firebase.signInWithEmailAndPassword(window.firebase.auth, email, password);
+                hideAuthModal();
+            } catch (err) {
+                alert('Đăng nhập thất bại: ' + getAuthErrorMessage(err.code));
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = $('#registerName').value.trim();
+            const email = $('#registerEmail').value.trim();
+            const password = $('#registerPassword').value;
+            const confirmPassword = $('#registerConfirmPassword').value;
+            if (password !== confirmPassword) { alert('Mật khẩu xác nhận không khớp'); return; }
+            if (password.length < 6) { alert('Mật khẩu phải có ít nhất 6 ký tự'); return; }
+            try {
+                const cred = await window.firebase.createUserWithEmailAndPassword(window.firebase.auth, email, password);
+                await window.firebase.updateProfile(cred.user, { displayName: name });
+                hideAuthModal();
+            } catch (err) {
+                alert('Đăng ký thất bại: ' + getAuthErrorMessage(err.code));
+            }
+        }
+
+        async function handleGoogleLogin() {
+            try {
+                await window.firebase.signInWithPopup(window.firebase.auth, window.firebase.googleProvider);
+                hideAuthModal();
+            } catch (err) {
+                alert('Đăng nhập Google thất bại: ' + getAuthErrorMessage(err.code));
+            }
+        }
+
+        async function handleForgotPassword(e) {
+            e.preventDefault();
+            const email = $('#forgotEmail').value.trim();
+            try {
+                await window.firebase.sendPasswordResetEmail(window.firebase.auth, email);
+                alert('Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.');
+                hideAuthModal();
+            } catch (err) {
+                alert('Gửi email thất bại: ' + getAuthErrorMessage(err.code));
+            }
+        }
+
+        async function handleLogout() {
+            hideUserDropdown();
+            try {
+                await window.firebase.signOut(window.firebase.auth);
+            } catch (err) {
+                alert('Đăng xuất thất bại: ' + err.message);
+            }
+        }
+
+        function getAuthErrorMessage(code) {
+            const messages = {
+                'auth/user-not-found': 'Không tìm thấy tài khoản này',
+                'auth/wrong-password': 'Mật khẩu không đúng',
+                'auth/email-already-in-use': 'Email đã được đăng ký',
+                'auth/weak-password': 'Mật khẩu quá yếu (ít nhất 6 ký tự)',
+                'auth/invalid-email': 'Email không hợp lệ',
+                'auth/popup-closed-by-user': 'Đã hủy đăng nhập',
+                'auth/cancelled-popup-request': 'Đã hủy đăng nhập',
+                'auth/network-request-failed': 'Lỗi kết nối mạng'
+            };
+            return messages[code] || code;
+        }
+
+        // Listen for auth state changes
+        window.firebase.onAuthStateChanged(window.firebase.auth, (user) => {
+            updateAuthUI(user);
+        });
         function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
         function levelClass(lvl) { if (lvl === 'Mức 1') return 'muc-1'; if (lvl === 'Mức 2') return 'muc-2'; return 'muc-3'; }
 
@@ -483,12 +821,10 @@
             currentChapter = chapter;
             currentCards = shuffle(buildPool(chapter));
             currentIndex = 0; isFlipped = false;
-            stats.studied = stats.correct = stats.wrong = 0;
             currentCards.forEach(c => { delete c._counted; delete c._answered; });
-            saveStats();
             $$('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.chapter === chapter));
             if (currentCards.length === 0) { showEmpty(); } else { showCard(); showFlashcardUI(); if (currentMode === 'quiz') renderQuiz(); }
-            updateStatsUI();
+            loadUserProgress();
         }
 
         function showEmpty() { $('#flashcardWrapper').style.display = 'none'; $('#quizWrapper').style.display = 'none'; $('#navBar').style.display = 'none'; $('#emptyState').style.display = 'block'; }
@@ -505,9 +841,9 @@
             $('#prevBtn').disabled = currentIndex === 0; $('#nextBtn').disabled = currentIndex === currentCards.length - 1;
         }
 
-        function flipCard() { if (currentCards.length === 0) return; isFlipped = !isFlipped; $('#flashcard').classList.toggle('flipped', isFlipped); if (isFlipped && !currentCards[currentIndex]._counted) { currentCards[currentIndex]._counted = true; stats.studied++; saveStats(); updateStatsUI(); } }
+        function flipCard() { if (currentCards.length === 0) return; isFlipped = !isFlipped; $('#flashcard').classList.toggle('flipped', isFlipped); if (isFlipped && !currentCards[currentIndex]._counted) { currentCards[currentIndex]._counted = true; stats.studied++; saveUserProgress(); updateStatsUI(); } }
 
-        function markAnswer(correct) { if (!isFlipped) flipCard(); const card = currentCards[currentIndex]; if (card._answered) return; card._answered = true; if (correct) stats.correct++; else stats.wrong++; saveStats(); updateStatsUI(); const btn = correct ? $('#btnCorrect') : $('#btnWrong'); btn.style.transform = 'scale(0.95)'; setTimeout(() => btn.style.transform = '', 120); setTimeout(() => { if (currentIndex < currentCards.length - 1) nextCard(); else showComplete(); }, 600); }
+        function markAnswer(correct) { if (!isFlipped) flipCard(); const card = currentCards[currentIndex]; if (card._answered) return; card._answered = true; if (correct) stats.correct++; else stats.wrong++; saveUserProgress(); updateStatsUI(); const btn = correct ? $('#btnCorrect') : $('#btnWrong'); btn.style.transform = 'scale(0.95)'; setTimeout(() => btn.style.transform = '', 120); setTimeout(() => { if (currentIndex < currentCards.length - 1) nextCard(); else showComplete(); }, 600); }
 
         function nextCard() { currentIndex++; showCard(); if (currentMode === 'quiz') renderQuiz(); }
         function prevCard() { currentIndex--; showCard(); if (currentMode === 'quiz') renderQuiz(); }
@@ -523,7 +859,7 @@
 
         function selectQuizOption(selectedKey, correctKey) {
             const card = currentCards[currentIndex]; if (card._answered) return; card._answered = true; const isCorrect = selectedKey === correctKey;
-            if (isCorrect) stats.correct++; else stats.wrong++; stats.studied++; saveStats(); updateStatsUI();
+            if (isCorrect) stats.correct++; else stats.wrong++; stats.studied++; saveUserProgress(); updateStatsUI();
             const options = $$('.quiz-option', $('#quizOptions')); options.forEach(btn => { btn.classList.add('disabled'); btn.setAttribute('aria-checked', 'false'); const k = btn.dataset.key; if (k === correctKey) { btn.classList.add('correct'); btn.setAttribute('aria-checked', 'true'); } else if (k === selectedKey && !isCorrect) { btn.classList.add('wrong'); } });
             const fb = $('#quizFeedback'); fb.style.display = 'flex'; fb.className = 'quiz-feedback ' + (isCorrect ? 'correct' : 'wrong'); fb.innerHTML = `<i class="fas fa-${isCorrect ? 'check-circle' : 'times-circle'} quiz-feedback-icon"></i><span id="quizFeedbackText">${isCorrect ? 'Chính xác!' : 'Sai. Đáp án đúng: ' + correctKey}</span>`;
             if (!isCorrect) { const selectedBtn = $(`.quiz-option[data-key="${selectedKey}"]`, $('#quizOptions')); if (selectedBtn) selectedBtn.classList.add('shake'); setTimeout(() => selectedBtn?.classList.remove('shake'), 400); }
@@ -552,9 +888,24 @@
         $('#restartBtn').addEventListener('click', () => { hideComplete(); loadChapter(currentChapter); });
         $('#changeChapterBtn').addEventListener('click', hideComplete);
         $('#shuffleBtn').addEventListener('click', () => { currentCards = shuffle(currentCards); currentIndex = 0; currentCards.forEach(c => { delete c._counted; delete c._answered; }); showCard(); if (currentMode === 'quiz') renderQuiz(); });
-        $('#resetBtn').addEventListener('click', () => { if (!confirm('Reset tiến độ ôn tập cho chương này?')) return; stats.studied = stats.correct = stats.wrong = 0; currentCards.forEach(c => { delete c._counted; delete c._answered; }); saveStats(); updateStatsUI(); if (currentMode === 'quiz') renderQuiz(); });
+        $('#resetBtn').addEventListener('click', () => { if (!confirm('Reset tiến độ ôn tập cho chương này?')) return; stats.studied = stats.correct = stats.wrong = 0; currentCards.forEach(c => { delete c._counted; delete c._answered; }); saveUserProgress(); updateStatsUI(); if (currentMode === 'quiz') renderQuiz(); });
         $('#modeFlashcard').addEventListener('click', () => setMode('flashcard'));
         $('#modeQuiz').addEventListener('click', () => setMode('quiz'));
+
+        // Auth modal events
+        $('#loginBtn').addEventListener('click', () => showAuthModal('login'));
+        $('#userMenuBtn').addEventListener('click', showUserDropdown);
+        $('#authCloseBtn').addEventListener('click', hideAuthModal);
+        $('#authModal').addEventListener('click', e => { if (e.target === e.currentTarget) hideAuthModal(); });
+        $('#userDropdownOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) hideUserDropdown(); });
+        $('#loginForm').addEventListener('submit', handleLogin);
+        $('#registerForm').addEventListener('submit', handleRegister);
+        $('#forgotForm').addEventListener('submit', handleForgotPassword);
+        $('#switchToRegister').addEventListener('click', () => showAuthModal('register'));
+        $('#switchToLogin').addEventListener('click', () => showAuthModal('login'));
+        $('#forgotPasswordBtn').addEventListener('click', () => showAuthModal('forgot'));
+        $('#backToLoginFromForgot').addEventListener('click', () => showAuthModal('login'));
+        $('#googleLoginBtn').addEventListener('click', handleGoogleLogin);
 
         document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if ($('#completeModal').classList.contains('show')) return; switch (e.key) { case ' ': case 'Spacebar': e.preventDefault(); if (currentMode === 'flashcard') flipCard(); break; case 'ArrowLeft': if (currentIndex > 0) prevCard(); break; case 'ArrowRight': if (currentIndex < currentCards.length - 1) nextCard(); break; case '1': if (currentMode === 'quiz' && !currentCards[currentIndex]._answered) selectQuizOption('A', currentCards[currentIndex].a); else if (currentMode === 'flashcard' && isFlipped) markAnswer(false); break; case '2': if (currentMode === 'quiz' && !currentCards[currentIndex]._answered) selectQuizOption('B', currentCards[currentIndex].a); else if (currentMode === 'flashcard' && isFlipped) markAnswer(true); break; case '3': if (currentMode === 'quiz' && !currentCards[currentIndex]._answered) selectQuizOption('C', currentCards[currentIndex].a); break; case '4': if (currentMode === 'quiz' && !currentCards[currentIndex]._answered) selectQuizOption('D', currentCards[currentIndex].a); break; case 's': case 'S': $('#shuffleBtn').click(); break; case 'r': case 'R': $('#resetBtn').click(); break; case 't': case 'T': toggleTheme(); break; } });
         $('#completeModal').addEventListener('click', e => { if (e.target === e.currentTarget) hideComplete(); });
